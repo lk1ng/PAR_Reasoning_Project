@@ -1,0 +1,91 @@
+[System]
+Name='stress_fuzzy_model'
+Type='mamdani'
+Version=2.0
+NumInputs=5
+NumOutputs=1
+NumRules=30
+AndMethod='min'
+OrMethod='max'
+ImpMethod='min'
+AggMethod='max'
+DefuzzMethod='centroid'
+
+[Input1]
+Name='sleep_hours'
+Range=[3 10]
+NumMFs=3
+MF1='Short':'trapmf',[3 3 5 6]
+MF2='Fair':'trimf',[5 6 7]
+MF3='Adequate':'trapmf',[6 7 10 10]
+
+[Input2]
+Name='screen_time_hours'
+Range=[0 16]
+NumMFs=3
+MF1='Low':'trapmf',[0 0 3 5]
+MF2='Moderate':'trimf',[3 5 7]
+MF3='High':'trapmf',[5 7 16 16]
+
+[Input3]
+Name='physical_activity'
+Range=[0 300]
+NumMFs=2
+MF1='Inactive':'trapmf',[0 0 60 150]
+MF2='Active':'trapmf',[60 150 300 300]
+
+[Input4]
+Name='academic_pressure'
+Range=[0 10]
+NumMFs=3
+MF1='Low':'trapmf',[0 0 2 4]
+MF2='Medium':'trapmf',[2 4 6 8]
+MF3='High':'trapmf',[6 8 10 10]
+
+[Input5]
+Name='study_hours'
+Range=[0 12]
+NumMFs=3
+MF1='Light':'trapmf',[0 0 2 4]
+MF2='Moderate':'trapmf',[2 4 5 7]
+MF3='Heavy':'trapmf',[5 7 12 12]
+
+[Output1]
+Name='stress'
+Range=[0 10]
+NumMFs=3
+MF1='Low':'trapmf',[0 0 2 4]
+MF2='Medium':'trapmf',[2 4 6 8]
+MF3='High':'trapmf',[6 8 10 10]
+
+[Rules]
+0 3 1 3 0, 3 (1) : 1
+1 3 0 0 0, 3 (1) : 1
+3 1 0 0 0, 1 (1) : 1
+3 2 2 0 0, 1 (0.8) : 1
+3 2 1 0 0, 2 (0.7) : 1
+3 3 0 0 0, 2 (1) : 1
+2 1 2 -3 0, 1 (0.7) : 1
+2 1 1 0 0, 2 (0.6) : 1
+2 2 0 0 0, 2 (1) : 1
+2 3 2 0 0, 2 (1) : 1
+2 3 1 0 0, 3 (0.8) : 1
+1 1 0 0 0, 2 (1) : 1
+1 2 2 0 0, 2 (1) : 1
+1 2 1 0 0, 3 (0.6) : 1
+1 3 2 1 0, 2 (0.6) : 1
+0 0 0 3 0, 2 (0.8) : 1
+0 3 0 0 0, 3 (0.5) : 1
+0 -3 2 1 0, 1 (0.5) : 1
+3 0 0 3 3, 2 (0.8) : 1
+2 0 0 3 3, 3 (0.8) : 1
+1 0 0 3 3, 3 (1) : 1
+1 0 0 2 3, 3 (0.7) : 1
+0 0 0 1 3, 2 (0.5) : 1
+3 -3 0 1 1, 1 (0.8) : 1
+0 3 0 3 1, 3 (0.7) : 1
+0 3 1 0 3, 3 (0.7) : 1
+2 0 1 3 0, 3 (0.7) : 1
+3 -3 2 1 0, 1 (0.8) : 1
+3 -3 2 2 2, 1 (0.8) : 1
+2 2 2 1 2, 1 (0.7) : 1
