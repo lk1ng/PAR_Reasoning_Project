@@ -1,18 +1,21 @@
-%% Task 4: evaluate the test students in test_students.csv
-% Dataset mappings: physical_activity No -> 0, Yes -> 150 (min/week);
-% academic_pressure Low -> 2, Medium -> 5, High -> 8.
+%% Task 4: evaluate the test students in ../data/test_students.csv
+% Dataset mappings:
+%   physical_activity: No -> 0, Yes -> 150 (minutes/week)
+%   academic_pressure: Low -> 2, Medium -> 5, High -> 8 (0-10 score)
+%   study_hours:       study_hours_day * 7 (hours/week)
 % Prints, per student: membership of each input label, the rules that fire,
-% and the defuzzified output. Plots the aggregated output with its centroid.
+% and the defuzzified output. Plots and saves the aggregated output with centroid.
 
 clear; clc; close all;
 
-fis = readfis('stress_fuzzy_model.fis');
-T = readtable('test_students.csv', 'TextType', 'string');
+scriptDir = fileparts(mfilename('fullpath'));
+fis = readfis(fullfile(scriptDir, 'stress_fuzzy_model.fis'));
+T = readtable(fullfile(scriptDir, '..', 'data', 'test_students.csv'), 'TextType', 'string');
 X = T{:, [fis.Inputs.Name]};   % columns in FIS input order
 outLabels = [fis.Outputs(1).MembershipFunctions.Name];
 zRange = fis.Outputs(1).Range;
 
-figure('Name', 'Aggregated output per student', 'Position', [100 100 1000 600]);
+fig = figure('Name', 'Aggregated output per student', 'Position', [100 100 1000 600]);
 for s = 1:height(T)
     x = X(s, :);
     [y, ~, ~, aggOut, ruleFiring] = evalfis(fis, x);
@@ -59,5 +62,12 @@ for s = 1:height(T)
     area(z, aggOut, 'FaceAlpha', 0.3); hold on;
     xline(y, 'r-', sprintf('centroid = %.2f', y), 'LineWidth', 1.5);
     ylim([0 1.05]); xlabel('stress'); ylabel('\mu');
-    title(sprintf('%s: %s', T.id(s), outLabels(best)));
+    title(sprintf('%s: %s (y^* = %.2f)', T.id(s), outLabels(best), y));
 end
+
+figDir = fullfile(scriptDir, '..', 'report', 'figures');
+if ~exist(figDir, 'dir')
+    mkdir(figDir);
+end
+exportgraphics(fig, fullfile(figDir, 'aggregated_outputs_4students.png'), 'Resolution', 200);
+fprintf('\nSaved aggregated output figure to %s\n', fullfile(figDir, 'aggregated_outputs_4students.png'));

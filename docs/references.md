@@ -99,20 +99,26 @@ Every variable is a fuzzy partition (memberships sum to 1 across the universe).
 
 ### Study hours
 
-**Universe:** [0, 12] hours/day of independent study.
-**Terms:** Light (0, 0, 2, 4) · Moderate (2, 4, 5, 7) · Heavy (5, 7, 12, 12)
+**Universe:** [0, 84] hours/week of independent study.
+**Terms:** Light (0, 0, 14, 28) · Moderate (14, 28, 35, 49) · Heavy (35, 49, 84, 84)
 
+- **Scale and unit choice:** the dataset records daily study hours; multiplying
+  by 7 (`study_hours_week = 7 * study_hours_day`) expresses the variable in
+  **hours/week** so that all five input variables use strictly distinct
+  reference scales *and* strictly distinct units (`hours/night`, `hours/day`,
+  `minutes/week`, `0–10 score`, `hours/week`).
 - **Galloway, Conner & Pope (2013):** in 4,317 students, more homework hours
   were linked to more academic stress, physical symptoms and sleep loss, and
-  the academic benefit levels off at ~2 h/night. Light is full up to 2 h.
-- **Personal experience / workload norms:** a full-time university load means
-  ~4–5 h/day of study outside class, which is the Moderate plateau. Beyond
-  ~7 h/day there is little time left for sleep, exercise or social life, so
-  Heavy is full from 7 h.
+  the academic benefit levels off at ~2 h/night (14 h/week). Light is full up
+  to 14 h/week.
+- **Personal experience / ECTS workload norms:** a full-time university load
+  means ~28–35 h/week of independent study outside class (~4–5 h/day), which is
+  the Moderate plateau. From 49 h/week (~7 h/day) onwards there is little time
+  left for sleep, exercise or social life, so Heavy is full from 49 h/week.
 - **Interaction with pressure** (example given in the assignment brief, and
-  personal experience): long study hours under low pressure are a choice and
-  only mildly stressful; under high pressure they add to stress. This is a
-  conditional relation for the rule base.
+  personal experience): heavy study hours under low/medium pressure and adequate
+  sleep are only moderately stressful; under high pressure or poor sleep they
+  escalate to High stress. This is a conditional relation in the rule base.
 - Caveat: Galloway et al. studied high-school students, so it is used as
   supporting evidence for the direction of the effect, not for exact
   thresholds.

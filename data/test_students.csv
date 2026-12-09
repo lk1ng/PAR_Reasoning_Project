@@ -1,0 +1,5 @@
+id,source,sleep_hours,screen_time_hours,physical_activity,academic_pressure,study_hours,expected
+S076,dataset (PA No; pressure High),5.3,10.0,0,8,28.7,High
+S093,dataset (PA Yes; pressure Low),7.2,4.6,150,2,28.7,Low
+S322,dataset (PA Yes; pressure High),6.2,5.9,150,8,42.0,Medium
+INV1,invented (all inputs on a label boundary),5.5,6.0,100,7,45.5,
