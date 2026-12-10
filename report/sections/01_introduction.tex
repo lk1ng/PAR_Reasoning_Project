@@ -1,0 +1,40 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Stress is a common part of student life. Many things influence it: how much a student sleeps, how many hours they spend in front of a screen, whether they exercise, how much pressure they feel from their studies, and how many hours they spend studying. None of these factors works alone. For example, a lot of screen time may be harmless for a student who sleeps well and exercises regularly, but it can be a real problem for a student who sleeps badly and never moves. Understanding stress therefore means looking at how these factors combine.
+
+\subsection{Why Fuzzy Logic?}
+Most of the ideas we use to talk about stress are not sharp. We say that someone ``sleeps little'', ``studies a lot'' or is ``quite stressed'', but there is no exact point where ``little sleep'' becomes ``enough sleep''. A classic yes/no rule would say that a student who sleeps 5.9 hours sleeps badly and one who sleeps 6.0 hours sleeps well, which does not make much sense.
+
+Fuzzy logic addresses this limitation. In a fuzzy system, a value can belong to more than one category at the same time to a certain degree. For instance, a student who sleeps 5.5 hours can belong 50\% to ``Short'' sleep and 50\% to ``Fair'' sleep. The system then reasons using \texttt{IF--THEN} rules expressed in natural linguistic terms, such as ``\textit{if sleep is short and screen time is high, then stress is high}''. This representation makes the reasoning process transparent, interpretable, and verifiable, which is particularly valuable when modelling human well-being.
+
+\subsection{Goal of This Work}
+The goal of this assignment is to design, build and test a \textbf{Mamdani fuzzy expert system} that estimates the stress level of a university student. The work is divided into four tasks, and each one has its own section in this report:
+\begin{enumerate}[noitemsep]
+    \item \textbf{Task 1:} choose five input variables and one output variable, and define their fuzzy sets.
+    \item \textbf{Task 2:} write a set of 30--35 rules, each with a degree of support.
+    \item \textbf{Task 3:} implement the system in the MATLAB Fuzzy Logic Toolbox.
+    \item \textbf{Task 4:} test the system with four students and explain the results.
+\end{enumerate}
+
+\subsection{The Dataset}
+As a starting point we used the \textit{Student Stress, Sleep and Screen Time} dataset from Kaggle~\cite{kaggle_student_stress}. It contains 500 students and 10 columns:
+\begin{itemize}[noitemsep]
+    \item \texttt{student\_id}: an identifier for each student (\texttt{S001}--\texttt{S500}).
+    \item \texttt{age}: between 18 and 25 years.
+    \item \texttt{gender}: \texttt{Female}, \texttt{Male} or \texttt{Other}.
+    \item \texttt{sleep\_hours}: hours of sleep per night (from 4.0 to 9.0).
+    \item \texttt{screen\_time\_hours}: hours of screen use per day (from 2.0 to 12.0).
+    \item \texttt{study\_hours}: hours of study per day (from 2.0 to 8.0).
+    \item \texttt{physical\_activity}: whether the student exercises (\texttt{Yes} or \texttt{No}).
+    \item \texttt{caffeine\_intake}: cups of coffee or other caffeinated drinks per day (from 0 to 4).
+    \item \texttt{academic\_pressure}: how much pressure the student feels (\texttt{Low}, \texttt{Medium} or \texttt{High}).
+    \item \texttt{stress\_level}: the value we want to predict (\texttt{Low}, \texttt{Medium} or \texttt{High}).
+\end{itemize}
+
+Before designing the system we looked at the data. We found that the dataset is synthetic (it was generated artificially) and that stress depends almost only on two columns: it goes down when students sleep more (Spearman correlation $\rho = -0.60$) and goes up when they spend more time on screens ($\rho = +0.55$). All the other columns have almost no relation with stress ($|\rho| < 0.05$). In the data, high stress only appears when students sleep less than 6 hours \textit{and} use screens for more than 7 hours, and low stress only appears when they sleep at least 7 hours and use screens for less than about 5 hours.
+
+Because of this, the expert system was not constructed by copying patterns from the dataset. A model derived solely from synthetic data would reproduce the data-generation formula rather than realistic stress mechanisms. Instead, both the fuzzy sets and the rules are grounded in published research on student stress, sleep, screen time, and physical activity~\cite{chandler2024physical,pascoe2020impact,hirshkowitz2015national,vankim2013vigorous}, while the dataset serves as a secondary verification check: whenever the empirical patterns in the data and the literature agree, the corresponding rule receives full support.
+
+\subsection{Structure of the Report}
+Section~\ref{sec:task1} explains which variables we chose and how we built their fuzzy sets. Section~\ref{sec:task2} presents the 30 rules, how we wrote them and how we checked them. Section~\ref{sec:task3} describes the MATLAB implementation, the choice of defuzzification method and the 3D surfaces we used to validate the system. Section~\ref{sec:task4} tests the system with four students and explains every result step by step. Finally, Section~\ref{sec:conclusions} summarises what we learned, the limitations of the system and possible improvements.

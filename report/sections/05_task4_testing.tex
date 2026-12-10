@@ -1,0 +1,149 @@
+\section{Task 4: Testing the System with Four Students}
+\label{sec:task4}
+
+\subsection{The Four Test Students}
+To test the system we chose four students, saved in \code{data/test_students.csv} and evaluated with \code{matlab/run_test_students.m}. Three of them are real rows from the dataset, chosen so that we test one student of each stress level: \texttt{S076} (\textit{High}), \texttt{S093} (\textit{Low}) and \texttt{S322} (\textit{Medium}). The fourth student, \texttt{INV1}, is invented. We designed this student on purpose so that \textbf{all five inputs} fall in the area where two labels overlap. This is the hardest kind of case for a classic yes/no system, and the best way to show how fuzzy reasoning handles uncertainty.
+
+To enter the dataset students into the system we used the same conversions explained in Task~1: physical activity \texttt{No} $\to$ 0 and \texttt{Yes} $\to$ 150 minutes per week; academic pressure \texttt{Low} $\to$ 2, \texttt{Medium} $\to$ 5 and \texttt{High} $\to$ 8; and study hours multiplied by 7 to get hours per week. Table~\ref{tab:test_students} summarises the four students and the results.
+
+\begin{table}[H]
+\centering
+\caption{The four test students and the results of the system.}
+\label{tab:test_students}
+\small
+\begin{tabular}{@{}llccccccl@{}}
+\toprule
+\textbf{ID} & \textbf{Origin} & \textbf{Sleep} & \textbf{Screen} & \textbf{PA} & \textbf{Press.} & \textbf{Study} & \textbf{$y^*$} & \textbf{Predicted (Dataset)} \\
+\midrule
+\texttt{S076} & Dataset  & 5.3\,h/n & 10.0\,h/d & 0\,m/w   & 8.0 & 28.7\,h/w & \textbf{8.47} & \textbf{High} (High) \\
+\texttt{S093} & Dataset  & 7.2\,h/n & 4.6\,h/d  & 150\,m/w & 2.0 & 28.7\,h/w & \textbf{1.67} & \textbf{Low} (Low) \\
+\texttt{S322} & Dataset  & 6.2\,h/n & 5.9\,h/d  & 150\,m/w & 8.0 & 42.0\,h/w & \textbf{6.02} & \textbf{Medium} (Medium) \\
+\texttt{INV1} & Invented & 5.5\,h/n & 6.0\,h/d  & 100\,m/w & 7.0 & 45.5\,h/w & \textbf{6.27} & \textbf{Medium--High} (none) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The system gives the correct label for the three real students. For the invented student there is no ``correct'' answer, so we judge the result by checking whether it makes sense.
+
+\paragraph{How to read the Rule Inference figures.} For each student we include a screenshot of the \textit{Rule Inference} view in MATLAB. Each row is one rule and each column is one variable. The vertical lines show the input values of the student. In the five input columns, the yellow shapes show how much each condition of the rule is true. In the last column, the blue area shows how much of the output label is ``filled'' by that rule. Only the first rules fit on the screen, so in the text we list all the rules that fire, including those below the visible part. The final result $y^*$ appears at the top of the last column.
+
+\subsection{Student \texttt{S076}: Little Sleep, Many Screens, No Exercise}
+\paragraph{Input values.} 5.3 hours of sleep, 10 hours of screen time per day, no exercise (\texttt{No} $\to$ 0), high academic pressure (\texttt{High} $\to$ 8) and 28.7 hours of study per week (4.1 hours per day).
+
+\paragraph{Fuzzification.} Sleep is the borderline variable in this profile, activating two labels simultaneously: 5.3 hours corresponds to 0.70 \textit{Short} and 0.30 \textit{Fair}. All remaining inputs belong 100\% to a single label: screen time is \textit{High}, physical activity is \textit{Inactive}, pressure is \textit{High}, and study time is \textit{Moderate}.
+
+\paragraph{Rules that fire.} Eight rules fire, and \textbf{all of them conclude \textit{High}}:
+\begin{itemize}[noitemsep]
+    \item R1 (high screen, inactive, high pressure): strength $1.00 \times 1.0 = 1.00$.
+    \item R2 (short sleep, high screen): $0.70 \times 1.0 = 0.70$.
+    \item R25 (high screen, high pressure): $1.00 \times 0.7 = 0.70$.
+    \item R28 (short sleep, inactive, high pressure): $0.70 \times 0.9 = 0.63$.
+    \item R18 (high screen): $1.00 \times 0.5 = 0.50$.
+    \item R19 (short sleep): $0.70 \times 0.5 = 0.35$.
+    \item R13 (fair sleep, high screen, inactive): $0.30 \times 0.8 = 0.24$.
+    \item R27 (fair sleep, inactive, high pressure): $0.30 \times 0.7 = 0.21$.
+\end{itemize}
+Notice that both parts of sleep are used: the 0.70 \textit{Short} part fires R2, R28 and R19, and the 0.30 \textit{Fair} part fires R13 and R27. Both parts point to the same conclusion.
+
+\paragraph{Result.} Since the strongest rule (R1) fires completely, the \textit{High} set is filled up to 1.0 and no other label is activated. The centroid is $y^* = 8.47$, which is 100\% \textit{High}. This matches the dataset. It also makes sense: this student combines almost every risk factor in our system (little sleep, many screens, no exercise and high pressure), and no protective factor is present.
+
+\begin{figure}[H]
+    \centering
+    \reportfig[0.98\linewidth]{rule_viewer_S076.png}{Rule Inference for S076: [5.3 10 0 8 28.7].}
+    \caption{Rule Inference view for student \texttt{S076} (input \texttt{[5.3 10 0 8 28.7]}, result 8.47).}
+    \label{fig:rv_s076}
+\end{figure}
+
+\subsection{Student \texttt{S093}: Good Sleep, Active, Low Pressure}
+\paragraph{Input values.} 7.2 hours of sleep, 4.6 hours of screen time per day, regular exercise (\texttt{Yes} $\to$ 150), low academic pressure (\texttt{Low} $\to$ 2) and 28.7 hours of study per week.
+
+\paragraph{Fuzzification.} This time the variable in between two labels is screen time: 4.6 hours is 0.20 \textit{Low} and 0.80 \textit{Moderate}. The rest belong fully to one label: sleep is \textit{Adequate}, physical activity is \textit{Active}, pressure is \textit{Low} and study time is \textit{Moderate}.
+
+\paragraph{Rules that fire.} Only two rules fire, and both conclude \textit{Low}:
+\begin{itemize}[noitemsep]
+    \item R5 (adequate sleep, moderate screen, active, pressure not high, study not heavy): $\min(1, 0.80, 1, 1, 1) \times 0.8 = 0.64$.
+    \item R3 (adequate sleep, low screen, pressure not high, study not heavy): $\min(1, 0.20, 1, 1) \times 1.0 = 0.20$.
+\end{itemize}
+This case shows the conditional relation of Chandler et al.~\cite{chandler2024physical} very clearly. Most of this student's screen time is \textit{Moderate}, which could raise stress. But because the student sleeps well and exercises, rule R5 applies and keeps stress \textit{Low}. If the student did not exercise, rule R5 would no longer apply, rule R6 would fire instead, and the result would rise to about 4.5, which is \textit{Medium}.
+
+\paragraph{Result.} The \textit{Low} set is filled up to 0.64, and the centroid is $y^* = 1.67$, which is 100\% \textit{Low}. This matches the dataset.
+
+\begin{figure}[H]
+    \centering
+    \reportfig[0.98\linewidth]{rule_viewer_S093.png}{Rule Inference for S093: [7.2 4.6 150 2 28.7].}
+    \caption{Rule Inference view for student \texttt{S093} (input \texttt{[7.2 4.6 150 2 28.7]}, result 1.67).}
+    \label{fig:rv_s093}
+\end{figure}
+
+\subsection{Student \texttt{S322}: Good and Bad Habits Mixed Together}
+\paragraph{Input values.} 6.2 hours of sleep, 5.9 hours of screen time per day, regular exercise (\texttt{Yes} $\to$ 150), high academic pressure (\texttt{High} $\to$ 8) and 42 hours of study per week (6 hours per day).
+
+\paragraph{Fuzzification.} This student is more complex, because three variables are between two labels at the same time:
+\begin{itemize}[noitemsep]
+    \item Sleep: 0.80 \textit{Fair} and 0.20 \textit{Adequate}.
+    \item Screen time: 0.55 \textit{Moderate} and 0.45 \textit{High}.
+    \item Study time: 0.50 \textit{Moderate} and 0.50 \textit{Heavy}.
+\end{itemize}
+Physical activity is fully \textit{Active} and pressure is fully \textit{High}.
+
+\paragraph{Rules that fire.} Eight rules fire, pointing to two different labels:
+\begin{itemize}[noitemsep]
+    \item Towards \textit{Medium}: R11 (fair sleep, moderate screen) at 0.55, R12 (fair sleep, high screen, active) at 0.45, R7 (adequate sleep, high screen) at 0.20, R4 (adequate sleep, screen not high, high pressure) at 0.16, and R20 (adequate sleep, high pressure, heavy study) at 0.16.
+    \item Towards \textit{High}: R21 (fair sleep, high pressure, heavy study) at 0.40, R25 (high screen, high pressure) at 0.32, and R18 (high screen) at 0.23.
+\end{itemize}
+
+\paragraph{Result.} This student combines risk factors (high pressure, a fairly heavy study load, and substantial screen time) with protective factors (regular exercise and nearly adequate sleep). The aggregated output clips the \textit{Medium} set at 0.55 and the \textit{High} set at 0.40. The centroid is $y^* = 6.02$, corresponding to 0.99 \textit{Medium} and 0.01 \textit{High}, which matches the dataset label. Beyond the categorical match, the continuous score indicates that the student lies at the upper end of \textit{Medium}, close to the \textit{High} threshold. Evaluating the same profile without physical activity (0 minutes per week) replaces rule R12 with rule R13 (\textit{High}), raising the centroid from 6.02 to 6.29 and shifting the student closer to the \textit{High} zone.
+
+\begin{figure}[H]
+    \centering
+    \reportfig[0.98\linewidth]{rule_viewer_S322.png}{Rule Inference for S322: [6.2 5.9 150 8 42].}
+    \caption{Rule Inference view for student \texttt{S322} (input \texttt{[6.2 5.9 150 8 42]}, result 6.02).}
+    \label{fig:rv_s322}
+\end{figure}
+
+\subsection{Student \texttt{INV1}: Everything in Between (Invented)}
+\paragraph{Input values.} 5.5 hours of sleep, 6 hours of screen time per day, 100 minutes of exercise per week, academic pressure of 7 and 45.5 hours of study per week (6.5 hours per day).
+
+\paragraph{Fuzzification.} We chose these values so that every input is between two labels:
+\begin{itemize}[noitemsep]
+    \item Sleep: 0.50 \textit{Short} and 0.50 \textit{Fair}.
+    \item Screen time: 0.50 \textit{Moderate} and 0.50 \textit{High}.
+    \item Physical activity: 0.56 \textit{Inactive} and 0.44 \textit{Active}.
+    \item Academic pressure: 0.50 \textit{Medium} and 0.50 \textit{High}.
+    \item Study time: 0.25 \textit{Moderate} and 0.75 \textit{Heavy}.
+\end{itemize}
+The value of 100 minutes of exercise illustrates the benefit of modelling physical activity in minutes per week rather than as a binary Yes/No flag: the student exercises regularly, yet falls short of the 150-minute WHO guideline, a nuance that a binary attribute cannot represent.
+
+\paragraph{Rules that fire.} Because every input is partly in two labels, many rules are partly true at the same time. In total, \textbf{17 of the 30 rules fire}:
+\begin{itemize}[noitemsep]
+    \item Towards \textit{Medium} (4 rules): R11 at 0.50, R12 at 0.44, R15 at 0.44 and R24 at 0.40.
+    \item Towards \textit{High} (13 rules): R1, R2 and R22 at 0.50; R28 at 0.45; R13, R21 and R26 at 0.40; R16, R23, R25 and R27 at 0.35; R18 and R19 at 0.25.
+\end{itemize}
+
+\paragraph{Result.} Although 13 active rules conclude \textit{High} and only 4 conclude \textit{Medium}, the final result is not purely \textit{High}. Under \texttt{max} aggregation, rule activations do not accumulate additively; instead, only the strongest rule for each consequent determines its clipping height. Here, the strongest \textit{High} rule fires at 0.50 and the strongest \textit{Medium} rule also fires at 0.50, clipping both output sets to the same level. The aggregated output forms a broad plateau spanning roughly from 3 to 10, yielding a centroid of $y^* = 6.27$ (0.87 \textit{Medium} and 0.13 \textit{High}), placing the student in the upper part of \textit{Medium} transitioning towards \textit{High}.
+
+This behaviour is consistent with the profile: because every factor lies in an intermediate transition zone, a result leaning towards \textit{High} without saturating at the extreme captures the overall risk accurately. Whereas a crisp rule system forces every input onto one side of a hard threshold—making the output sensitive to small changes—the fuzzy system blends all 17 partial activations into a smooth, stable output.
+
+\begin{figure}[H]
+    \centering
+    \reportfig[0.98\linewidth]{rule_viewer_INV1.png}{Rule Inference for INV1: [5.5 6 100 7 45.5].}
+    \caption{Rule Inference view for the invented student \texttt{INV1} (input \texttt{[5.5 6 100 7 45.5]}, result 6.27).}
+    \label{fig:rv_inv1}
+\end{figure}
+
+\subsection{Comparing the Four Students}
+Figure~\ref{fig:agg_4students} shows the final combined output shape for the four students, with the centroid marked in red. The four shapes are very different, and each one tells the story of its student:
+\begin{itemize}[noitemsep]
+    \item \texttt{S076} has only the \textit{High} set, fully filled: a clear case of high stress.
+    \item \texttt{S093} has only the \textit{Low} set, filled to 0.64: a clear case of low stress.
+    \item \texttt{S322} has a high \textit{Medium} part and a lower \textit{High} part: medium stress, close to high.
+    \item \texttt{INV1} has \textit{Medium} and \textit{High} filled to the same height: an uncertain case in the upper part of medium stress.
+\end{itemize}
+Together, these four cases show that the system gives the right label for the real students, that it uses rules from different parts of the rule base depending on the student, and that it handles students who are between labels in a smooth and reasonable way.
+
+\begin{figure}[H]
+    \centering
+    \reportfig[0.92\linewidth]{aggregated_outputs_4students.png}{Aggregated outputs exported by matlab/run\_test\_students.m.}
+    \caption{Final combined output shape and centroid (red line) for the four test students.}
+    \label{fig:agg_4students}
+\end{figure}

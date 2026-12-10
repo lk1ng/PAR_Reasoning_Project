@@ -1,0 +1,104 @@
+\section{Task 3: Implementation in MATLAB}
+\label{sec:task3}
+
+\subsection{How the System Was Built}
+We built the fuzzy expert system in MATLAB using a script (\code{matlab/build_stress_fis.m}) and the \texttt{mamfis} function. The script defines the five inputs, the output, and their membership functions, adds the 30 rules, and exports the model to \code{matlab/stress_fuzzy_model.fis}. This file can be opened directly in the Fuzzy Logic Designer app to inspect the system, check the rules, and run simulations (Figure~\ref{fig:fis_overview}). Keeping the full definition in code makes the model reproducible and documents every parameter next to its source.
+
+The project also includes two supporting scripts: \code{matlab/plot_surfaces.m}, which generates the 3D surfaces shown later in this section, and \code{matlab/run_test_students.m}, which evaluates the four test students of Task~4.
+
+\begin{figure}[H]
+    \centering
+    \reportfig[0.98\linewidth]{fis_designer_overview.png}{Fuzzy Logic Designer: 5 inputs, Mamdani block, 1 output.}
+    \caption{The system in the MATLAB Fuzzy Logic Designer: five inputs on the left, the Mamdani inference block in the centre, the output on the right, and the chosen operators in the property panel.}
+    \label{fig:fis_overview}
+\end{figure}
+
+\subsection{How the System Reasons}
+As the assignment requires, we used a \textbf{Mamdani} system. In this type of system, both the conditions and the conclusions of the rules are fuzzy sets, so the rules read like normal sentences. Table~\ref{tab:fis_config} summarises the settings.
+
+\begin{table}[H]
+\centering
+\caption{Settings of the Mamdani fuzzy inference system.}
+\label{tab:fis_config}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Step} & \textbf{MATLAB setting} & \textbf{What it does} \\
+\midrule
+System type & \texttt{mamfis} (Mamdani) & Fuzzy sets in conditions and conclusions \\
+AND operator & \texttt{min} & $\alpha_r = \min_{j} \mu_{A_{r,j}}(x_j)$ \\
+OR operator & \texttt{max} & $\max(a, b)$ (not used, all rules use AND) \\
+Rule weight & $w_r \in (0, 1]$ & Final strength $\beta_r = w_r \cdot \alpha_r$ \\
+Implication & \texttt{min} & Cuts the output set at height $\beta_r$ \\
+Aggregation & \texttt{max} & Joins all cut sets, keeping the highest value \\
+Defuzzification & \texttt{centroid} & $y^* = \dfrac{\int_0^{10} z\,\mu_{\text{agg}}(z)\,dz}{\int_0^{10} \mu_{\text{agg}}(z)\,dz}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The inference process follows five standard steps:
+\begin{enumerate}[noitemsep]
+    \item \textbf{Fuzzification:} each input value is turned into degrees of membership. For example, 5.3 hours of sleep is 0.7 \textit{Short} and 0.3 \textit{Fair}.
+    \item \textbf{Rule strength:} for each rule, the system takes the \textit{smallest} membership among its conditions (\texttt{min}), because a rule joined with \texttt{AND} is only as true as its weakest condition. This value is then multiplied by the rule weight.
+    \item \textbf{Implication:} the output label of each rule (\textit{Low}, \textit{Medium} or \textit{High}) is cut at the height of the rule strength.
+    \item \textbf{Aggregation:} all the cut shapes are joined into one shape by keeping, at each point, the highest value (\texttt{max}).
+    \item \textbf{Defuzzification:} the final shape is turned into a single number between 0 and 10.
+\end{enumerate}
+
+\subsection{Choosing the Defuzzification Method}
+We chose the \textbf{centroid} method, which returns the ``centre of gravity'' of the final shape. We compared it with the methods based on the maximum value (mean, smallest or largest of maximum) and preferred the centroid for three reasons:
+\begin{itemize}
+    \item \textbf{It listens to all the rules.} Stress usually comes from a balance between good and bad habits, so several rules fire at the same time. The centroid takes into account every rule that fires, both its height and its width. The maximum-based methods only look at the highest part of the shape and ignore the rest, so a rule that fires a little less strongly would have no effect at all.
+    \item \textbf{It changes smoothly.} If a student sleeps a few minutes more, the result changes a little. With maximum-based methods, the result can suddenly jump from one value to another when one rule becomes slightly stronger than another. A sudden jump in predicted stress for a tiny change in habits would be hard to explain.
+    \item \textbf{It handles mixed cases.} When a student lies between \textit{Medium} and \textit{High}, the centroid yields an intermediate value that reflects the ambiguity of the case.
+\end{itemize}
+The centroid has one known limitation: it can never reach the ends of the scale. Because the \textit{Low} and \textit{High} sets have some width, a student who is 100\% \textit{Low} gets a value of about 1.5, and one who is 100\% \textit{High} gets about 8.5, never 0 or 10. This is not a problem for us, because we read the result through the output labels, and 8.5 is fully \textit{High}.
+
+\subsection{Checking the System with 3D Surfaces}
+A standard way to validate a fuzzy system globally is to inspect its 3D control surfaces: two inputs are varied across their entire domain while the other three remain fixed at representative reference values, and the resulting stress output is plotted. Any missing coverage or contradictory rules would appear as holes, flat zero plateaus, or abrupt jumps in the surface. The script \code{matlab/plot_surfaces.m} generates four representative surfaces using \texttt{gensurf}.
+
+\paragraph{Sleep and screen time, with and without exercise.} Figure~\ref{fig:surf_chandler} shows stress as a function of sleep and screen time, with academic pressure fixed at 5 (Medium) and study time at 31.5 hours per week (Moderate). The left plot corresponds to an inactive student (0 minutes per week) and the right plot to an active student (150 minutes per week). In both plots, stress is lowest when sleep is adequate and screen time is low, and highest when sleep is short and screen time is high. The key difference between the two surfaces appears for students with \textit{Fair} sleep and \textit{High} screen time: the inactive student reaches \textit{High} stress, whereas the active student remains at \textit{Medium}. This illustrates the buffering effect of physical activity reported by Chandler et al.~\cite{chandler2024physical}, encoded in rules R12 and R13.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \reportfig[\linewidth]{surf_sleep_screen_inactive.png}{Sleep vs screen time, PA = 0.}
+        \caption{Inactive student (PA $= 0$ min/week).}
+        \label{fig:surf_sleep_screen_inact}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \reportfig[\linewidth]{surf_sleep_screen_active.png}{Sleep vs screen time, PA = 150.}
+        \caption{Active student (PA $= 150$ min/week).}
+        \label{fig:surf_sleep_screen_act}
+    \end{subfigure}
+    \caption{Stress as a function of sleep and screen time for an inactive and an active student (pressure $= 5$, study $= 31.5$ h/week).}
+    \label{fig:surf_chandler}
+\end{figure}
+
+\paragraph{Academic pressure and study hours.} Figure~\ref{fig:surf_pressure_study} shows stress as a function of academic pressure and weekly study hours, for a student with \textit{Fair} sleep (6 hours), \textit{Moderate} screen time (5 hours per day) and some exercise (100 minutes per week). Since sleep and screen time are fixed at middle values, stress stays mostly in the \textit{Medium} area. It drops a little when pressure is low and the study load is not heavy, and it rises towards the upper part of \textit{Medium} when pressure and study hours are both high. This shows the conditional relation of the assignment example: many study hours are only clearly worse when pressure is also high.
+
+\paragraph{Screen time and physical activity.} Figure~\ref{fig:surf_screen_pa} shows stress as a function of screen time and physical activity, again with sleep fixed at 6 hours. Stress rises as screen time grows and falls as the student exercises more. With high screen time, an inactive student reaches the \textit{High} area (around 8.5), while an active student with the same screen time stays in \textit{Medium} (around 6). With low screen time, exercise also makes a clear difference: the active student moves down to \textit{Low}, while the inactive one stays in \textit{Medium}. Between 60 and 150 minutes per week the surface changes gradually, because in that zone the student is partly \textit{Inactive} and partly \textit{Active}.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \reportfig[\linewidth]{surf_pressure_study.png}{Pressure vs study hours.}
+        \caption{Academic pressure $\times$ study hours.}
+        \label{fig:surf_pressure_study}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \reportfig[\linewidth]{surf_screen_pa.png}{Screen time vs physical activity.}
+        \caption{Screen time $\times$ physical activity.}
+        \label{fig:surf_screen_pa}
+    \end{subfigure}
+    \caption{Stress as a function of academic pressure and study hours (left), and of screen time and physical activity (right), with sleep fixed at 6 hours.}
+    \label{fig:surf_academic_pa}
+\end{figure}
+
+\paragraph{What the surfaces tell us.} Looking at the four surfaces together, we can confirm three things. First, there are no holes or flat areas at zero: the system always gives an answer, which agrees with the coverage check of Task~2. Second, the surfaces change smoothly, without sudden jumps, thanks to the overlapping fuzzy sets and the centroid method. Third, stress moves in the expected direction (apart from the tiny dips of about 0.1 points mentioned in Task~2), and the conditional relations that we wrote into the rules (exercise reducing the effect of screens, pressure increasing the effect of study hours) are clearly visible in the shape of the surfaces.

@@ -1,0 +1,140 @@
+\section{Task 1: Input and Output Variables}
+\label{sec:task1}
+
+\subsection{Choosing the Input Variables}
+The assignment requires five input variables, each defined on a distinct reference scale and unit. From the nine candidate features in the dataset, five were selected based on published research and grouped into two complementary dimensions:
+
+\begin{enumerate}
+    \item \textbf{Lifestyle and recovery:} \texttt{sleep\_hours} (hours per night), \texttt{screen\_time\_hours} (hours per day), and \texttt{physical\_activity} (minutes per week). These three variables are motivated by Chandler et al.~\cite{chandler2024physical}, the reference provided in the assignment, which shows that the relationship between screen time and stress in college students is moderated by sleep duration and physical activity. That is, sleep and exercise alter the impact of screen exposure.
+    \item \textbf{Academic demands:} \texttt{academic\_pressure} (a score from 0 to 10) and \texttt{study\_hours} (hours per week). Pascoe et al.~\cite{pascoe2020impact} show that academic pressure is one of the main sources of stress in students, and Galloway et al.~\cite{galloway2013nonacademic} show that too many study hours are linked with stress and lost sleep. The assignment itself also gives the example that long study hours are not equally stressful for everyone: it depends on how much pressure the student feels.
+\end{enumerate}
+
+With this choice, each input has a different range \textit{and} a different unit: hours per night, hours per day, minutes per week, a 0--10 score, and hours per week.
+
+\paragraph{Excluded variables.} The remaining four columns were excluded for the following reasons:
+\begin{itemize}[noitemsep]
+    \item \texttt{student\_id} is only a record identifier and carries no predictive information.
+    \item \texttt{age} and \texttt{gender} are demographic attributes rather than behavioural drivers. Furthermore, all students in the dataset are between 18 and 25 years old, leaving minimal age variation, and neither variable represents an actionable factor in the rule base.
+    \item \texttt{caffeine\_intake} lacks empirical thresholds as well-established as those of the selected five variables. Given the rule-base limit of 30--35 rules, introducing a sixth input would expand the number of combinations substantially, so the system was kept focused on the five primary factors.
+\end{itemize}
+
+\subsection{Design Principles for the Fuzzy Sets}
+Before detailing each variable, the general design criteria applied across the system are summarised below.
+
+\paragraph{Shape of the sets.} Trapezoidal and triangular membership functions were chosen because they are well-defined and allow breakpoints to be tied directly to clinical and educational thresholds (for example, ``7 hours of sleep is recommended''). Each set is defined by four parameters $(a, b, c, d)$: membership rises linearly from 0 at $a$ to 1 at $b$, remains at 1 until $c$, and decreases linearly to 0 at $d$. A triangular function corresponds to the special case where $b = c$:
+\[
+\mu_{(a,b,c,d)}(x) =
+\begin{cases}
+0, & x < a \text{ or } x > d, \\
+\dfrac{x - a}{b - a}, & a < x < b, \\
+1, & b \le x \le c, \\
+\dfrac{d - x}{d - c}, & c < x < d.
+\end{cases}
+\]
+
+\paragraph{Fuzzy partition.} The assignment asks the variables to be fuzzy partitions. This means that, for every possible value, the memberships of all the labels add up to exactly 1:
+\[
+\forall x \in U, \quad \sum_{i=1}^{m} \mu_{A_i}(x) = 1.
+\]
+In practice, this ensures three properties: first, every value in the domain belongs to at least one label, avoiding uncovered regions; second, at most two adjacent labels are active simultaneously; and third, adjacent labels always intersect at $\mu = 0.5$, representing the exact transition point between two neighbouring terms. Numerical verification across all six variables (five inputs and one output) confirmed that this property holds over every universe of discourse.
+
+\paragraph{Number of labels.} We used three labels for most variables and two for physical activity. More labels would make the system more detailed, but the number of possible combinations would grow very quickly, and it would be impossible to cover them with only 30--35 rules.
+
+\paragraph{Handling categorical attributes.} Two columns in the dataset are categorical: physical activity (\texttt{Yes}/\texttt{No}) and academic pressure (\texttt{Low}/\texttt{Medium}/\texttt{High}). Rather than leaving them as discrete categories, both were mapped onto continuous numerical scales with meaningful units. This allows the system to represent intermediate cases (such as partial physical activity), taking full advantage of fuzzy interpolation. The exact mappings are detailed below.
+
+\subsection{Summary of All Variables}
+Table~\ref{tab:variables_summary} shows all the variables, their ranges, units, labels and parameters.
+
+\begin{table}[H]
+\centering
+\caption{Input and output variables, with their fuzzy sets in $(a,b,c,d)$ format.}
+\label{tab:variables_summary}
+\small
+\begin{tabular}{@{}llllll@{}}
+\toprule
+\textbf{Role} & \textbf{Variable} & \textbf{Range} & \textbf{Unit} & \textbf{Label} & \textbf{Parameters $(a,b,c,d)$} \\
+\midrule
+\multirow{3}{*}{Input 1} & \multirow{3}{*}{\texttt{sleep\_hours}} & \multirow{3}{*}{$[3, 10]$} & \multirow{3}{*}{hours/night}
+  & Short    & $(3, 3, 5, 6)$ \\
+& & & & Fair     & $(5, 6, 6, 7)$ \\
+& & & & Adequate & $(6, 7, 10, 10)$ \\
+\midrule
+\multirow{3}{*}{Input 2} & \multirow{3}{*}{\texttt{screen\_time\_hours}} & \multirow{3}{*}{$[0, 16]$} & \multirow{3}{*}{hours/day}
+  & Low      & $(0, 0, 3, 5)$ \\
+& & & & Moderate & $(3, 5, 5, 7)$ \\
+& & & & High     & $(5, 7, 16, 16)$ \\
+\midrule
+\multirow{2}{*}{Input 3} & \multirow{2}{*}{\texttt{physical\_activity}} & \multirow{2}{*}{$[0, 300]$} & \multirow{2}{*}{minutes/week}
+  & Inactive & $(0, 0, 60, 150)$ \\
+& & & & Active   & $(60, 150, 300, 300)$ \\
+\midrule
+\multirow{3}{*}{Input 4} & \multirow{3}{*}{\texttt{academic\_pressure}} & \multirow{3}{*}{$[0, 10]$} & \multirow{3}{*}{score (0--10)}
+  & Low      & $(0, 0, 2, 4)$ \\
+& & & & Medium   & $(2, 4, 6, 8)$ \\
+& & & & High     & $(6, 8, 10, 10)$ \\
+\midrule
+\multirow{3}{*}{Input 5} & \multirow{3}{*}{\texttt{study\_hours}} & \multirow{3}{*}{$[0, 84]$} & \multirow{3}{*}{hours/week}
+  & Light    & $(0, 0, 14, 28)$ \\
+& & & & Moderate & $(14, 28, 35, 49)$ \\
+& & & & Heavy    & $(35, 49, 84, 84)$ \\
+\midrule
+\multirow{3}{*}{Output} & \multirow{3}{*}{\texttt{stress}} & \multirow{3}{*}{$[0, 10]$} & \multirow{3}{*}{stress index}
+  & Low      & $(0, 0, 2, 4)$ \\
+& & & & Medium   & $(2, 4, 6, 8)$ \\
+& & & & High     & $(6, 8, 10, 10)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Why Each Variable Has These Sets}
+
+\paragraph{1. Sleep (\texttt{sleep\_hours}, 3 to 10 hours per night).}
+We based this variable on the recommendations of the National Sleep Foundation for young adults between 18 and 25 years old~\cite{hirshkowitz2015national}, which is exactly the age range of the dataset. These recommendations say that 7 to 9 hours is \textit{recommended}, 6 hours \textit{may be appropriate}, and less than 6 hours is \textit{not recommended}. We translated this directly into three labels:
+\begin{itemize}[noitemsep]
+    \item \textit{Short} is fully true up to 5 hours and disappears at 6 hours.
+    \item \textit{Fair} is a triangle with its peak at 6 hours, the ``may be appropriate'' value.
+    \item \textit{Adequate} starts growing after 6 hours and is fully true from 7 hours.
+\end{itemize}
+The range starts at 3 hours, slightly below the dataset minimum (4 hours), and ends at 10 hours. A fourth term for ``excessive sleep'' (above 9 hours) was omitted because the maximum value in the dataset is 9.0 hours and an extra term would add rules without adding useful information. The dataset aligns with these boundaries: high-stress students fall predominantly in \textit{Short}, whereas all low-stress students fall in \textit{Adequate}.
+
+\paragraph{2. Screen time (\texttt{screen\_time\_hours}, 0 to 16 hours per day).}
+The upper limit of 16 hours is roughly the number of hours a person is awake in a day. To place the labels we used the study by Twenge and Campbell~\cite{twenge2018associations}, which found that well-being already starts to drop at around 4 hours per day, and that people who use screens 7 or more hours per day are about twice as likely to have been diagnosed with anxiety or depression. So:
+\begin{itemize}[noitemsep]
+    \item \textit{Low} is fully true up to 3 hours and disappears at 5 hours.
+    \item \textit{Moderate} is a triangle with its peak at 5 hours.
+    \item \textit{High} is fully true from 7 hours.
+\end{itemize}
+We should note two limits of this source: it studied children and teenagers (2 to 17 years old), and it only shows a relation, not a cause. For this reason we used it to decide \textit{where} to place the labels, not as proof that screens cause stress. Orben and Przybylski~\cite{orben2019screens} also argue that the effect of screen time alone is small. We took this into account in Task~2 by giving lower weights to rules that use screen time on its own. Again, the data agrees: all high-stress students have more than 7 hours of screen time.
+
+\paragraph{3. Physical activity (\texttt{physical\_activity}, 0 to 300 minutes per week).}
+In the dataset this variable is only \texttt{Yes} or \texttt{No}. To give it a real unit, we measured it in minutes per week of moderate or vigorous exercise, following the World Health Organization guidelines~\cite{bull2020who}, which recommend 150 to 300 minutes per week for adults. VanKim and Nelson~\cite{vankim2013vigorous} studied almost 15{,}000 college students and found that those who met these guidelines had about 25\% lower odds of high stress. This makes exercise a protective factor. We defined two labels:
+\begin{itemize}[noitemsep]
+    \item \textit{Inactive} is fully true up to 60 minutes per week (well below half the guideline) and disappears at 150.
+    \item \textit{Active} starts growing after 60 minutes and is fully true at 150 minutes, the WHO minimum.
+\end{itemize}
+To map the dataset values, \texttt{No} is assigned to 0 and \texttt{Yes} is assigned to 150 minutes per week (meeting the WHO guideline). On this continuous scale, an intermediate value such as 100 minutes per week belongs partially to \textit{Inactive} and partially to \textit{Active}, which a binary representation cannot capture. Two terms were used to match the binary source data while keeping the total number of rules manageable.
+
+\paragraph{4. Academic pressure (\texttt{academic\_pressure}, score from 0 to 10).}
+Pascoe et al.~\cite{pascoe2020impact} describe academic pressure as one of the main causes of stress in students, and one that also makes sleep problems and anxiety worse. In the dataset it has three levels, so we placed it on a 0--10 self-rating scale, similar to the ones used in stress questionnaires, with three equally spaced labels: \textit{Low} $(0,0,2,4)$, \textit{Medium} $(2,4,6,8)$ and \textit{High} $(6,8,10,10)$. The dataset levels are mapped to the centre of each label: \texttt{Low} $\to$ 2, \texttt{Medium} $\to$ 5 and \texttt{High} $\to$ 8. This way, each dataset value belongs 100\% to its own label, while values in between (for example 7) belong partly to two labels. The labels are equally spaced because the original scale has three equally spaced levels.
+
+\paragraph{5. Study time (\texttt{study\_hours}, 0 to 84 hours per week).}
+The dataset gives study time in hours per day. Since we already measure screen time in hours per day, we converted study time to \textbf{hours per week} (multiplying by 7) so that all five inputs have a different unit. Weekly hours are also a natural way to talk about university workload. Galloway et al.~\cite{galloway2013nonacademic} found that more homework is linked with more stress, more physical symptoms and less sleep, and that the benefit of studying more stops growing at around 2 hours per day (about 14 hours per week). A full-time university course usually expects around 28 to 35 hours per week of study outside class. From about 49 hours per week (7 hours per day), there is very little time left for sleep, exercise or social life. This gave us three labels:
+\begin{itemize}[noitemsep]
+    \item \textit{Light} is fully true up to 14 hours per week.
+    \item \textit{Moderate} is fully true between 28 and 35 hours per week.
+    \item \textit{Heavy} is fully true from 49 hours per week.
+\end{itemize}
+Galloway et al.\ studied high-school students, so we used their work to support the \textit{direction} of the effect (more study, more stress), not the exact numbers.
+
+\paragraph{6. Output: stress level (\texttt{stress}, index from 0 to 10).}
+The assignment asks for an output with three labels, which matches the three levels of the dataset. We used a 0--10 index with \textit{Low} $(0,0,2,4)$, \textit{Medium} $(2,4,6,8)$ and \textit{High} $(6,8,10,10)$, the same shape as academic pressure. The system gives a number, not a word. To compare that number with the dataset labels, we take the label with the highest membership for that number. For example, a result of 6.5 belongs 0.75 to \textit{Medium} and 0.25 to \textit{High}, so we read it as ``Medium, close to High''.
+
+\subsection{Membership Functions in MATLAB}
+Figure~\ref{fig:mfs_all} shows the six variables as they appear in MATLAB. In every plot we can see that neighbouring labels cross at 0.5 and that there are no gaps, which confirms the fuzzy partition property.
+
+\begin{figure}[H]
+    \centering
+    \reportfig[0.95\linewidth]{membership_functions.png}{Membership functions exported by matlab/build\_stress\_fis.m.}
+    \caption{Membership functions of the five inputs and the output \texttt{stress}, exported from the MATLAB Fuzzy Logic Toolbox.}
+    \label{fig:mfs_all}
+\end{figure}

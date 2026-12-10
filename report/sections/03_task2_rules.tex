@@ -1,0 +1,101 @@
+\section{Task 2: The Rules of the Expert System}
+\label{sec:task2}
+
+\subsection{How We Wrote the Rules}
+With five inputs that have 3, 3, 2, 3 and 3 labels, there are $3 \times 3 \times 2 \times 3 \times 3 = 162$ possible combinations. Writing one rule for each combination is not possible with the limit of 30--35 rules, and it would also produce many rules that nobody can justify. So we followed a step-by-step process:
+
+\begin{enumerate}
+    \item \textbf{Start with the core.} Research and data both say that sleep and screen time are the most important factors. We first wrote rules for the combinations of these two variables (Short/Fair/Adequate sleep with Low/Moderate/High screen time).
+    \item \textbf{Add the factors that change the effect.} Following Chandler et al.~\cite{chandler2024physical}, we split some of these rules by physical activity, because exercise reduces the effect of screen time. We also added academic pressure where it changes the result.
+    \item \textbf{Add the academic rules.} We wrote rules that combine academic pressure, study hours and sleep, following Pascoe et al.~\cite{pascoe2020impact}, Galloway et al.~\cite{galloway2013nonacademic} and the example in the assignment.
+    \item \textbf{Add short general rules.} Two one-premise rules describe general tendencies (a lot of screen time, or very little sleep, tends to raise stress) and make sure every situation activates at least one rule.
+    \item \textbf{Add protective rules.} A few long rules describe the ``healthy'' student who sleeps well, exercises and is not overloaded.
+    \item \textbf{Verify and refine.} The rule base was tested automatically for full coverage, logical consistency, and expected directional behaviour, and rules causing unwanted interactions were refined accordingly (Section~\ref{sec:rule_checks}).
+\end{enumerate}
+
+All rules are \textbf{conjunctive}: the conditions are joined with \texttt{AND}, as the assignment requires. In some rules we use the word \texttt{not} inside a condition, for example ``screen time is \textit{not} High''. This is still a conjunctive rule: ``not High'' is just the complement of the label High, calculated as $\mu_{\text{not High}}(x) = 1 - \mu_{\text{High}}(x)$. Because our variables are fuzzy partitions, ``not High'' is the same as ``Low or Moderate''. Using it lets one rule cover two labels at once, which saves rules without losing meaning.
+
+\subsection{Conditional Relations: Moderating Effects Between Variables}
+A central feature of the rule base is the representation of \textbf{conditional relations}, where the effect of one variable depends on the state of others. The main interactions are:
+
+\begin{itemize}
+    \item \textbf{Sleep and exercise change the effect of screen time.} High screen time leads to \textit{High} stress when sleep is \textit{Short} (R2), or when sleep is \textit{Fair} and the student is \textit{Inactive} (R13). But the same high screen time only leads to \textit{Medium} stress if the student sleeps well (R7) or exercises (R12). This is exactly what Chandler et al.~\cite{chandler2024physical} found.
+    \item \textbf{Pressure changes the effect of study hours.} This is the example given in the assignment. Studying many hours with low or medium pressure, while sleeping reasonably and not using screens too much, gives only \textit{Medium} stress (R24): the student chooses to study and is not overwhelmed. With high pressure, the same heavy study load gives \textit{High} stress if sleep is \textit{Fair} or \textit{Short} (R21, R22), but stays at \textit{Medium} if the student sleeps well (R20).
+    \item \textbf{High pressure elevates low-risk profiles without pulling down high-risk ones.} A student who sleeps adequately and avoids excessive screen time would normally have low stress, but high academic pressure elevates their stress to \textit{Medium} (R4, R9). Crucially, these rules are scoped to adequate or fair sleep and non-high screen time. An unconditional rule such as ``if pressure is High then stress is Medium'' would also fire for severely stressed students and pull their centroid down towards Medium; limiting R4 and R9 to those conditions avoids this problem.
+\end{itemize}
+
+\subsection{Degree of Support (Rule Weights)}
+Each rule has a weight (degree of support) between 0 and 1 reflecting the strength of the evidence behind it. When a rule fires, its activation strength is multiplied by this weight. We defined three evidence tiers:
+\begin{itemize}
+    \item \textbf{Weight 1.0:} rules supported both by research and by a clear pattern in the dataset (for example R2, R3, R7, R11, R14). These are the rules we trust the most.
+    \item \textbf{Weight 0.7 to 0.9:} rules supported by research about how factors interact~\cite{chandler2024physical,vankim2013vigorous,pascoe2020impact,galloway2013nonacademic}, or by strong common sense, but not visible in the synthetic data. Inside this group, we gave more weight when several serious problems appear together. For example, \textit{Short} sleep + \textit{Inactive} + \textit{High} pressure has weight 0.9 (R28), while the same rule with \textit{Fair} sleep has 0.7 (R27).
+    \item \textbf{Weight 0.5 to 0.6:} general tendencies based on a single variable, or effects that researchers do not agree on. For example, R18 (``if screen time is High then stress is High'') has weight 0.5, because Orben and Przybylski~\cite{orben2019screens} showed that the effect of screen time on its own is small. R19 (``if sleep is Short then stress is High'') also has weight 0.5. These rules give a push in the right direction, but they never decide the result alone.
+\end{itemize}
+
+\subsection{The Complete Rule Base}
+Table~\ref{tab:rules} lists the 30 rules with their number of conditions (\textit{Len}), their conclusion, their weight and the main source behind each one. The symbol $\land$ means \texttt{AND} and $\neg$ means \texttt{not}.
+
+{\small
+\begin{longtable}{@{}cp{0.53\linewidth}cc p{0.20\linewidth}@{}}
+\caption{The 30 conjunctive rules of the fuzzy expert system.}
+\label{tab:rules}\\
+\toprule
+\textbf{ID} & \textbf{Conditions (\texttt{IF ...})} & \textbf{Len} & \textbf{Then ($w_r$)} & \textbf{Source} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Conditions (\texttt{IF ...})} & \textbf{Len} & \textbf{Then ($w_r$)} & \textbf{Source} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+R1  & Screen=\textit{High} $\land$ PA=\textit{Inactive} $\land$ Pressure=\textit{High} & 3 & High (1.0) & Experience, \cite{chandler2024physical} \\
+R2  & Sleep=\textit{Short} $\land$ Screen=\textit{High} & 2 & High (1.0) & \cite{chandler2024physical}, Dataset \\
+R3  & Sleep=\textit{Adequate} $\land$ Screen=\textit{Low} $\land$ Pressure=$\neg$\textit{High} $\land$ Study=$\neg$\textit{Heavy} & 4 & Low (1.0) & \cite{hirshkowitz2015national,twenge2018associations}, Dataset \\
+R4  & Sleep=\textit{Adequate} $\land$ Screen=$\neg$\textit{High} $\land$ Pressure=\textit{High} & 3 & Med (0.8) & \cite{pascoe2020impact} \\
+R5  & Sleep=\textit{Adequate} $\land$ Screen=\textit{Moderate} $\land$ PA=\textit{Active} $\land$ Pressure=$\neg$\textit{High} $\land$ Study=$\neg$\textit{Heavy} & 5 & Low (0.8) & \cite{chandler2024physical,vankim2013vigorous} \\
+R6  & Sleep=\textit{Adequate} $\land$ Screen=\textit{Moderate} $\land$ PA=\textit{Inactive} & 3 & Med (0.7) & \cite{chandler2024physical} \\
+R7  & Sleep=\textit{Adequate} $\land$ Screen=\textit{High} & 2 & Med (1.0) & \cite{chandler2024physical}, Dataset \\
+R8  & Sleep=\textit{Fair} $\land$ Screen=\textit{Low} $\land$ PA=\textit{Active} $\land$ Pressure=$\neg$\textit{High} $\land$ Study=$\neg$\textit{Heavy} & 5 & Low (0.7) & \cite{vankim2013vigorous} \\
+R9  & Sleep=\textit{Fair} $\land$ Screen=\textit{Low} $\land$ PA=\textit{Active} $\land$ Pressure=\textit{High} & 4 & Med (0.8) & \cite{pascoe2020impact,vankim2013vigorous} \\
+R10 & Sleep=\textit{Fair} $\land$ Screen=\textit{Low} $\land$ PA=\textit{Inactive} & 3 & Med (1.0) & \cite{chandler2024physical} \\
+R11 & Sleep=\textit{Fair} $\land$ Screen=\textit{Moderate} & 2 & Med (1.0) & Dataset \\
+R12 & Sleep=\textit{Fair} $\land$ Screen=\textit{High} $\land$ PA=\textit{Active} & 3 & Med (1.0) & \cite{chandler2024physical} \\
+R13 & Sleep=\textit{Fair} $\land$ Screen=\textit{High} $\land$ PA=\textit{Inactive} & 3 & High (0.8) & \cite{chandler2024physical} \\
+R14 & Sleep=\textit{Short} $\land$ Screen=\textit{Low} & 2 & Med (1.0) & \cite{hirshkowitz2015national}, Dataset \\
+R15 & Sleep=\textit{Short} $\land$ Screen=\textit{Moderate} $\land$ PA=\textit{Active} & 3 & Med (1.0) & \cite{chandler2024physical} \\
+R16 & Sleep=\textit{Short} $\land$ Screen=\textit{Moderate} $\land$ PA=\textit{Inactive} & 3 & High (0.7) & \cite{chandler2024physical} \\
+R17 & Sleep=\textit{Short} $\land$ Screen=\textit{High} $\land$ PA=\textit{Active} $\land$ Pressure=\textit{Low} & 4 & Med (0.6) & \cite{chandler2024physical,vankim2013vigorous} \\
+R18 & Screen=\textit{High} & 1 & High (0.5) & \cite{twenge2018associations,orben2019screens} \\
+R19 & Sleep=\textit{Short} & 1 & High (0.5) & \cite{hirshkowitz2015national} \\
+R20 & Sleep=\textit{Adequate} $\land$ Pressure=\textit{High} $\land$ Study=\textit{Heavy} & 3 & Med (0.8) & \cite{pascoe2020impact} \\
+R21 & Sleep=\textit{Fair} $\land$ Pressure=\textit{High} $\land$ Study=\textit{Heavy} & 3 & High (0.8) & \cite{pascoe2020impact,galloway2013nonacademic} \\
+R22 & Sleep=\textit{Short} $\land$ Pressure=\textit{High} $\land$ Study=\textit{Heavy} & 3 & High (1.0) & \cite{pascoe2020impact,galloway2013nonacademic} \\
+R23 & Sleep=$\neg$\textit{Adequate} $\land$ Pressure=\textit{Medium} $\land$ Study=\textit{Heavy} & 3 & High (0.7) & \cite{galloway2013nonacademic} \\
+R24 & Sleep=$\neg$\textit{Short} $\land$ Screen=$\neg$\textit{High} $\land$ Pressure=$\neg$\textit{High} $\land$ Study=\textit{Heavy} & 4 & Med (0.8) & Assignment example, \cite{galloway2013nonacademic} \\
+R25 & Screen=\textit{High} $\land$ Pressure=\textit{High} & 2 & High (0.7) & \cite{pascoe2020impact,twenge2018associations} \\
+R26 & Screen=\textit{High} $\land$ PA=\textit{Inactive} $\land$ Study=\textit{Heavy} & 3 & High (0.8) & \cite{galloway2013nonacademic} \\
+R27 & Sleep=\textit{Fair} $\land$ PA=\textit{Inactive} $\land$ Pressure=\textit{High} & 3 & High (0.7) & \cite{pascoe2020impact} \\
+R28 & Sleep=\textit{Short} $\land$ PA=\textit{Inactive} $\land$ Pressure=\textit{High} & 3 & High (0.9) & \cite{pascoe2020impact,hirshkowitz2015national} \\
+R29 & Sleep=\textit{Adequate} $\land$ Screen=$\neg$\textit{High} $\land$ PA=\textit{Active} $\land$ Pressure=\textit{Low} $\land$ Study=\textit{Light} & 5 & Low (0.9) & \cite{hirshkowitz2015national,vankim2013vigorous} \\
+R30 & Sleep=\textit{Fair} $\land$ Screen=\textit{Moderate} $\land$ PA=\textit{Active} $\land$ Pressure=\textit{Low} $\land$ Study=$\neg$\textit{Heavy} & 5 & Low (0.7) & \cite{chandler2024physical,vankim2013vigorous} \\
+\end{longtable}
+}
+
+\subsection{Checking the Rules}
+\label{sec:rule_checks}
+
+\paragraph{Rules of different lengths.} The assignment asks for rules with different numbers of conditions. Our rule base has 2 rules with one condition, 5 with two, 15 with three, 4 with four and 4 with five. Short rules cover large areas of the input space with general tendencies, while long rules describe very specific situations, such as the protective profile of R29.
+
+\paragraph{Coverage: every situation is covered.} A fuzzy system must never be ``silent'': for any student, at least one rule must fire, otherwise the system cannot give an answer. We checked this in two ways. First, we tested all 162 combinations of labels, and every one of them activates at least one rule. Second, we tested a dense grid of values over the full range of the five inputs. At every point, the strongest rule fires with a strength of at least 0.40, so the system always has a clear basis for its answer. This complete coverage comes mainly from the sleep $\times$ screen time rules (R2--R17), which together cover all nine combinations of these two variables.
+
+\paragraph{Consistency: no contradictions.} Two rules contradict each other if the same situation fires one rule that says \textit{Low} and another that says \textit{High}. In all 162 combinations, this never happens. The only rules that can fire together point to neighbouring labels (\textit{Low} with \textit{Medium}, or \textit{Medium} with \textit{High}), which is normal when a student has both good and bad habits.
+
+\paragraph{Directional behaviour (monotonicity).} Finally, we verified that stress responds monotonically in the expected direction: less sleep, more screen time, less physical activity, higher academic pressure, or heavier study hours should not lower predicted stress. Systematic testing showed that unconditional medium-stress rules could cause local reversals when combined with centroid defuzzification; after limiting those rules to their intended cases, academic pressure and study hours are strictly monotonic everywhere. For sleep, screen time, and physical activity, only minor local dips of at most 0.1 points (on the 0--10 scale) remain due to centroid averaging across rules of different widths. These variations are negligible and never alter the predicted stress category.
+
+\begin{figure}[H]
+    \centering
+    \reportfig[0.98\linewidth]{rule_editor.png}{Rule Editor in MATLAB Fuzzy Logic Designer.}
+    \caption{The 30 rules and their weights in the Rule Editor of the MATLAB Fuzzy Logic Designer.}
+    \label{fig:rule_editor}
+\end{figure}

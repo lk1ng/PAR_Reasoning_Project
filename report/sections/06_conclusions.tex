@@ -1,0 +1,33 @@
+\section{Conclusions}
+\label{sec:conclusions}
+
+\subsection{Summary of the Work}
+In this assignment we designed, built and tested a Mamdani fuzzy expert system that estimates the stress level of a university student from five factors: hours of sleep, screen time, physical activity, academic pressure and weekly study hours.
+
+\begin{itemize}
+    \item \textbf{Task 1.} We chose five inputs with different ranges and units, and we built their fuzzy sets from published guidelines and studies: the National Sleep Foundation for sleep, the WHO for physical activity, and research on screen time and study load. All variables are fuzzy partitions, so every value belongs to at least one label and neighbouring labels overlap smoothly.
+    \item \textbf{Task 2.} We wrote 30 conjunctive rules with one to five conditions, each with a weight that reflects how strong the evidence behind it is. The rules describe conditional relations, such as exercise and good sleep reducing the effect of screen time, or academic pressure making heavy study loads more stressful. We checked that the rules cover every possible situation, that they never contradict each other, and that stress always moves in the expected direction.
+    \item \textbf{Task 3.} We implemented the system in MATLAB with code, chose the centroid method for defuzzification because it uses all the active rules and changes smoothly, and used 3D surfaces to confirm that the system behaves as intended.
+    \item \textbf{Task 4.} We tested four students. The system gave the correct label for the three real students (\textit{High}, \textit{Low} and \textit{Medium}), and a sensible ``upper Medium'' result for the invented student whose inputs were all between two labels.
+\end{itemize}
+
+\subsection{Key Findings}
+A central takeaway of this project is that \textbf{validating rule interactions is just as important as defining individual rules}. Even when each rule is well justified in isolation, multiple rules co-activate under centroid defuzzification and can produce unintended effects. For instance, an unconditional rule linking high academic pressure to medium stress would also fire for high-risk students and pull their centroid downward, causing predicted stress to decrease as pressure rises. Detecting such interactions through surface inspection and monotonicity checks ensures that the final rule base behaves consistently across all inputs.
+
+The test cases also highlight the practical strength of fuzzy reasoning on borderline profiles. Students \texttt{S322} and \texttt{INV1} do not belong cleanly to a single category, and a crisp classifier would force an artificial binary boundary. Instead, the fuzzy system outputs ``upper Medium, close to High'', providing a more informative result. Likewise, representing physical activity in minutes per week rather than a binary flag allows partial exercise habits to be modelled naturally.
+
+\subsection{Limitations}
+The system also has some limitations that we want to state clearly:
+\begin{itemize}
+    \item \textbf{Synthetic data.} The dataset is artificial, and in it only sleep and screen time are related to stress. For this reason, the effect of exercise, pressure and study hours in our system comes from research and common sense, and could not be confirmed with the data.
+    \item \textbf{Assumptions in the conversions.} Mapping \texttt{Yes}/\texttt{No} to 0/150 minutes and \texttt{Low}/\texttt{Medium}/\texttt{High} to 2/5/8 are reasonable choices, but they are our own assumptions and not measured values.
+    \item \textbf{Sources from other groups.} Some of the studies we used were done with teenagers or high-school students, not university students. We used them only for the general direction of the effects, but the exact limits of some labels may not be perfect for university students.
+    \item \textbf{Expert-assigned weights.} While the rule weights follow a consistent three-tier evidence policy, the exact numerical values (for example, 0.7 versus 0.8) remain a design choice.
+    \item \textbf{Range of the output.} Because of the centroid method, the output never goes below about 1.5 or above about 8.5. This does not affect the final label, but the number should not be read as an exact stress score.
+    \item \textbf{Excluded variables.} Caffeine intake, age, and gender were omitted to keep the rule base compact; in particular, caffeine intake may interact with both sleep quality and perceived stress.
+\end{itemize}
+
+\subsection{Future Work}
+There are several ways to extend this system. The most important step would be to validate the rules and membership functions against real survey data from university students, collected using standardized stress scales. With empirical data, membership parameters and rule weights could also be fine-tuned automatically using neuro-fuzzy techniques such as ANFIS while preserving rule interpretability. Further extensions include incorporating caffeine intake as a sixth input, measuring physical activity and academic pressure on continuous scales directly, and comparing the Mamdani model against Sugeno or type-2 fuzzy systems to handle more uncertainty in the labels.
+
+Overall, this project demonstrates that a compact, literature-grounded set of 30 fuzzy rules can produce accurate, smooth, and interpretable stress predictions, illustrating the strengths of fuzzy expert systems for modelling complex human behaviour.
