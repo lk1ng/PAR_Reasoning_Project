@@ -37,7 +37,7 @@ for c = 1:size(configs, 1)
     fname = configs{c, 3};
     ttl   = configs{c, 4};
 
-    fig = figure('Name', ttl, 'Position', [120 + 40*c, 120 + 30*c, 700, 540]);
+    fig = figure('Name', ttl, 'Position', [120 + 40*c, 120 + 30*c, 680, 520]);
     opt = gensurfOptions;
     opt.InputIndex = pair;
     opt.OutputIndex = 1;
@@ -45,13 +45,19 @@ for c = 1:size(configs, 1)
     opt.NumGridPoints = 41;
     gensurf(fis, opt);
 
+    ax = gca;
+    ax.FontSize = 15;
+    ax.XLabel.FontSize = 16;
+    ax.YLabel.FontSize = 16;
+    ax.ZLabel.FontSize = 16;
     zlim([0 10]);
     clim([0 10]);
-    colorbar;
-    title(ttl);
+    cb = colorbar;
+    cb.FontSize = 15;
+    title(ttl, 'FontSize', 15, 'FontWeight', 'bold');
     view([-35 28]);
 
     outPath = fullfile(figDir, fname);
-    exportgraphics(fig, outPath, 'Resolution', 200);
+    exportgraphics(fig, outPath, 'Resolution', 300);
     fprintf('Saved 3D surface: %s\n', outPath);
 end

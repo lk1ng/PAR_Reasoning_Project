@@ -15,7 +15,7 @@ X = T{:, [fis.Inputs.Name]};   % columns in FIS input order
 outLabels = [fis.Outputs(1).MembershipFunctions.Name];
 zRange = fis.Outputs(1).Range;
 
-fig = figure('Name', 'Aggregated output per student', 'Position', [100 100 1000 600]);
+fig = figure('Name', 'Aggregated output per student', 'Position', [100 100 1000 640]);
 for s = 1:height(T)
     x = X(s, :);
     [y, ~, ~, aggOut, ruleFiring] = evalfis(fis, x);
@@ -59,15 +59,21 @@ for s = 1:height(T)
     % Aggregated output set with centroid
     subplot(2, 2, s);
     z = linspace(zRange(1), zRange(2), numel(aggOut));
-    area(z, aggOut, 'FaceAlpha', 0.3); hold on;
-    xline(y, 'r-', sprintf('centroid = %.2f', y), 'LineWidth', 1.5);
-    ylim([0 1.05]); xlabel('stress'); ylabel('\mu');
-    title(sprintf('%s: %s (y^* = %.2f)', T.id(s), outLabels(best), y));
+    area(z, aggOut, 'FaceAlpha', 0.35, 'LineWidth', 1.2); hold on;
+    xline(y, 'r-', sprintf('centroid = %.2f', y), ...
+        'LineWidth', 2.0, 'FontSize', 13, 'FontWeight', 'bold');
+    ylim([0 1.05]);
+    ax = gca;
+    ax.FontSize = 13;
+    xlabel('stress', 'FontSize', 14);
+    ylabel('\mu', 'FontSize', 14);
+    title(sprintf('%s: %s (y^* = %.2f)', T.id(s), outLabels(best), y), ...
+        'FontSize', 15, 'FontWeight', 'bold');
 end
 
 figDir = fullfile(scriptDir, '..', 'report', 'figures');
 if ~exist(figDir, 'dir')
     mkdir(figDir);
 end
-exportgraphics(fig, fullfile(figDir, 'aggregated_outputs_4students.png'), 'Resolution', 200);
+exportgraphics(fig, fullfile(figDir, 'aggregated_outputs_4students.png'), 'Resolution', 300);
 fprintf('\nSaved aggregated output figure to %s\n', fullfile(figDir, 'aggregated_outputs_4students.png'));
